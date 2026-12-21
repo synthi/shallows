@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline checks for shallows (no norns needed).
-# usage: test/run_tests.sh [path/to/norns-checkout] [tag]   (default checkout: ../norns, then ../../norns)
+# usage: test/run_tests.sh [path/to/norns-checkout] ["tag ..."]   (default checkout: ../norns, then ../../norns)
 # env: FX_CHECKOUT (sixolet/fx-style checkout, default ../fx), FX_RACK (vehka/fx v2 checkout, optional)
 # needs: lua + luac (5.3+), git; optional: sclang/scsynth, uv (for numpy/soundfile/pillow)
 set -euo pipefail
@@ -9,38 +9,57 @@ PROJ="$(dirname "$HERE")"
 if [ -n "${1:-}" ]; then NORNS="$1"
 elif [ -d "$PROJ/../norns" ]; then NORNS="$PROJ/../norns"
 else NORNS="$PROJ/../../norns"; fi
-TAG="${2:-v2.9.4}"
+# the Lua stages run on every core in TAGS: stable and master (3.x) by default
+TAGS="${2:-v2.9.4 origin/main}"
+FIRST="${TAGS%% *}"
 OUT="$(mktemp -d -t shallows-test-XXXX)"
 echo "== output: $OUT"
 
 echo "== lua syntax"
 luac -p "$PROJ/shallows.lua" "$PROJ/lib/shallows_engine.lua" "$PROJ/lib/mod.lua" "$PROJ/lib/mod_menu.lua"
 
-echo "== norns core $TAG"
-mkdir -p "$OUT/core"
-git -C "$NORNS" archive "$TAG" lua | tar -x -C "$OUT/core"
+# the core's Lua, then the harnesses that run against it (script, fx v1, fx rack)
+lua_stages() {
+  echo "== norns core $TAG"
+  rm -rf "$OUT/core" "$OUT/data"; mkdir -p "$OUT/core"
+  git -C "$NORNS" archive "$TAG" lua | tar -x -C "$OUT/core"
 
-echo "== lua harness (params, actions, enc/key, animation clock, monitor mute/restore)"
-lua "$HERE/harness.lua" "$OUT/core" "$PROJ" "$OUT/data/" 2>&1 | grep -v "clobber\|maintainer\|collision\|^!!!" || true
+  echo "== lua harness (params, actions, enc/key, animation clock, monitor mute/restore)"
+  status=0
+  lua "$HERE/harness.lua" "$OUT/core" "$PROJ" "$OUT/data/" > "$OUT/harness.log" 2>&1 || status=$?
+  grep -v "clobber\|maintainer\|collision\|^!!!" "$OUT/harness.log" || true
+  [ "$status" = 0 ] || { echo "lua harness failed ($TAG)"; exit 1; }
 
-FX="${FX_CHECKOUT:-$PROJ/../fx}"
-if [ -f "$FX/lib/fx.lua" ]; then
-  echo "== fx mod effect: lib/mod.lua against $FX/lib/fx.lua"
-  lua "$HERE/mod_harness.lua" "$OUT/core" "$PROJ" "$FX" "$OUT"
-  if command -v uv >/dev/null; then
-    uv run -q --no-project --with pillow python -I "$HERE/raster.py" "$OUT" menu_nofx menu_noscript menu_slot menu_depth menu_mix menu_live menu_noslot
-    echo "   $OUT/{menu_nofx,menu_noscript,menu_slot,menu_depth,menu_mix,menu_live,menu_noslot}.png"
+  FX="${FX_CHECKOUT:-$PROJ/../fx}"
+  if [ -f "$FX/lib/fx.lua" ]; then
+    echo "== fx mod effect: lib/mod.lua against $FX/lib/fx.lua"
+    lua "$HERE/mod_harness.lua" "$OUT/core" "$PROJ" "$FX" "$OUT"
+    if command -v uv >/dev/null; then
+      uv run -q --no-project --with pillow python -I "$HERE/raster.py" "$OUT" menu_nofx menu_noscript menu_slot menu_depth menu_mix menu_live menu_noslot
+      echo "   $OUT/{menu_nofx,menu_noscript,menu_slot,menu_depth,menu_mix,menu_live,menu_noslot}.png"
+    fi
+  else
+    echo "== fx mod effect: no fx checkout at $FX (set FX_CHECKOUT), skipped"
   fi
-else
-  echo "== fx mod effect: no fx checkout at $FX (set FX_CHECKOUT), skipped"
-fi
 
-# vehka/fx (the rack, v2 branch): set FX_RACK to a checkout of it
-FX_RACK="${FX_RACK:-}"
-if [ -n "$FX_RACK" ] && [ -f "$FX_RACK/lib/core.lua" ]; then
-  echo "== fx rack (vehka/fx): lib/mod.lua against $FX_RACK/lib/core.lua"
-  lua "$HERE/mod_rack_harness.lua" "$OUT/core" "$PROJ" "$FX_RACK"
-fi
+  # vehka/fx (the rack, v2 branch): set FX_RACK to a checkout of it
+  FX_RACK="${FX_RACK:-}"
+  if [ -n "$FX_RACK" ] && [ -f "$FX_RACK/lib/core.lua" ]; then
+    echo "== fx rack (vehka/fx): lib/mod.lua against $FX_RACK/lib/core.lua"
+    lua "$HERE/mod_rack_harness.lua" "$OUT/core" "$PROJ" "$FX_RACK"
+  fi
+}
+for TAG in $TAGS; do
+  if ! git -C "$NORNS" rev-parse -q --verify "$TAG^{commit}" >/dev/null; then
+    echo "== norns core $TAG: not in $NORNS (git fetch there?), skipped"
+    continue
+  fi
+  lua_stages
+done
+# the later stages (previews, SuperCollider) use the first core
+TAG="$FIRST"
+rm -rf "$OUT/core"; mkdir -p "$OUT/core"
+git -C "$NORNS" archive "$TAG" lua | tar -x -C "$OUT/core"
 
 if command -v uv >/dev/null; then
   echo "== screen preview"

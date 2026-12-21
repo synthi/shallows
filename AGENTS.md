@@ -190,8 +190,10 @@ PSETs are never auto-loaded. Renaming a param ID orphans its saved session value
 ## Testing
 
 ```bash
-test/run_tests.sh [path/to/norns-checkout] [tag]   # defaults: ../norns (then ../../norns), v2.9.4
+test/run_tests.sh [path/to/norns-checkout] ["tag ..."]   # defaults: ../norns (then ../../norns), "v2.9.4 origin/main"
 ```
+
+The Lua stages (core export, script harness, fx v1 and rack harnesses) run once per core: stable v2.9.4 and master (`origin/main`, 3.x) by default, each with a fresh data folder; the previews and SuperCollider stages use the first. A ref missing from the checkout is skipped (`git fetch` in ../norns). The owner's norns follows master (2026-12-21).
 
 It does the following:
 
@@ -236,5 +238,5 @@ Environment notes:
 - The project lives at `~/projects/Music/shallows` (a git repo; commit only when asked). The local
   norns checkout at `../norns` is on a 3.x branch. Read stable code with
   `git show v2.9.4:<path>`.
-- Target **stable 260102 / v2.9.4**; there's no beta-only API use.
+- Target **stable 260102 / v2.9.4** and master (3.x), which the owner's norns follows; there's no beta-only API use.
 - The noseda skill (`.claude/skills/noseda` in this repo) holds the norns conventions used here.
