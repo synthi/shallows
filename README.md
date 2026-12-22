@@ -77,7 +77,7 @@ shallows mutes the system **monitor** level while it runs, because the engine su
 
 Effects in the fx mod's _insert_ slots work with no setup: they process shallows' whole output.
 
-Your settings are saved when you leave the script (or put norns to sleep) and restored the next time you load it, so you pick up where you left off. Bypass always starts off. This session file is separate from your presets: save and load PSETs from PARAMS as usual. Every param can be MIDI-mapped with PMAP.
+Your settings are saved when you leave the script (or put norns to sleep) and restored the next time you load it, so you pick up where you left off. Bypass always starts off. Only the script's own settings are kept: norns' reverb, compressor and mix stay as you left them. This session file is separate from your presets: save and load PSETs from PARAMS as usual. Every param can be MIDI-mapped with PMAP.
 
 ## As an effect in other scripts
 

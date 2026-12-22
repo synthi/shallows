@@ -132,6 +132,9 @@ Startup policy: session autosave. `cleanup()` writes `norns.state.data .. 'sessi
 so it's not a numbered PSET and doesn't change `pset_last`), only after a complete init. `init()` reads it
 silently if present, forces `shallows_bypass` to 0 silently, then does one `params:bang()`. Numbered
 PSETs are never auto-loaded. Renaming a param ID orphans its saved session value (it's skipped).
+`lib/session.lua` saves and restores only the script's own params (those `add_params` adds), never the system's in the
+same paramset, which `params:write` would include (reverb, compressor, softcut inputs). The same file is in harold,
+householder, longevity, shallows, wilco, pollen and terrarium.
 
 ## UI
 

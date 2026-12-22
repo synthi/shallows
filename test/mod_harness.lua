@@ -200,6 +200,29 @@ osc_out = {}
 menu.deinit()
 assert(sent('/fx_shallows/watch', 0) == 1, 'deinit should stop watching')
 assert(osc.event == script_handler, "deinit should give the script back its osc.event")
+-- something else hooks osc.event on top of the page's handler while it's open: another input chains
+-- again without a loop, and after the page closes the script still gets its messages, once each
+do
+  local got = 0
+  osc.event = function() got = got + 1 end
+  menu.init()
+  local ours = osc.event
+  local hook = function(...) ours(...) end
+  osc.event = hook
+  menu.enc(2, 0)
+  osc.event('/some/script/path', {}); assert(got == 1, 'hooked on top: script osc came ' .. got .. ' times')
+  menu.deinit()
+  assert(osc.event == hook, 'deinit should leave the hook on top')
+  osc.event('/some/script/path', {}); assert(got == 2, 'after close the script lost its osc')
+  -- closed while hooked, with no input in between; then opened and closed again
+  osc.event = function() got = got + 1 end
+  menu.init(); ours = osc.event; osc.event = hook; menu.deinit()
+  osc.event('/some/script/path', {}); assert(got == 3, 'closed under a hook: the script lost its osc')
+  menu.init(); osc.event('/some/script/path', {}); assert(got == 4, 'opened again: ' .. got)
+  menu.deinit(); osc.event('/some/script/path', {}); assert(got == 5 and osc.event == hook, 'closed again: ' .. got)
+  print('OK a hook on top of the page: the script keeps its osc')
+end
+osc.event = script_handler
 menu.init(); params = ParamSet.new(); osc_out = {}
 menu.deinit() -- the script went away meanwhile: still stop watching
 assert(sent('/fx_shallows/watch', 0) == 1 and osc.event == script_handler, 'deinit without a script')

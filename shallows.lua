@@ -18,6 +18,7 @@
 engine.name = 'Shallows'
 
 local shallows = include('lib/shallows_engine')
+local session = include('lib/session')
 
 -- layout
 local W = 128
@@ -47,7 +48,8 @@ local frame = 0
 local ui_clock
 local polls = {}
 
--- session: every setting is saved on exit and restored on the next start, in its own file
+-- session: every setting of the script is saved on exit and restored on the next start, in its own
+-- file; norns' own params (reverb, compressor...) aren't (lib/session.lua)
 -- (not a numbered PSET, and it doesn't touch the PSET menu's "last" pointer)
 local function session_file() return norns.state.data .. 'session.pset' end
 local session_ready = false   -- only save after a complete init
@@ -320,10 +322,10 @@ function init()
     stars[i] = { x = x, y = y, level = math.random(1, 3), phase = math.random(0, 89) }
   end
 
-  shallows.add_params()
+  session.track(shallows.add_params)
   -- startup policy: restore the last session if there is one, else defaults; then apply once.
   -- bypass always starts off, so the script never loads silently bypassed
-  if util.file_exists(session_file()) then params:read(session_file(), true) end
+  session.read(session_file())
   params:set('shallows_bypass', 0, true)
   params:bang()
   session_ready = true
@@ -340,7 +342,7 @@ end
 
 function cleanup()
   -- params still exist here (core resets them after cleanup); SLEEP runs this too
-  if session_ready then params:write(session_file()) end
+  if session_ready then session.write(session_file()) end
   if ui_clock then clock.cancel(ui_clock); ui_clock = nil end
   for _, p in ipairs(polls) do p:stop() end
   polls = {}

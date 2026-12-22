@@ -239,29 +239,34 @@ return function(unavailable)
   end
 
   -- watching: osc.event belongs to the script, so chain what's there (as the fx rack's page does),
-  -- and look again on every input in case a script started meanwhile
-  local previous, on_osc
+  -- and look again on every input in case a script started meanwhile. Each time we chain, it's a new
+  -- handler with its own link to the one before: if something hooks in on top of ours, the old one
+  -- stays in the chain and still passes the script's messages on.
+  local handler, previous
   local function watch(on) osc.send(SC, '/fx_shallows/watch', { on and 1 or 0 }) end
+  local function on_reading(args)
+    if not handler or not ready() then return end -- closed, or no script
+    readings, last_reading = readings + 1, util.time()
+    if readings % RENEW == 0 then watch(true) end
+    reading(tonumber(args[1]) or 0, tonumber(args[3]) or 0, tonumber(args[4]) or 0)
+    mods.menu.redraw()
+  end
   local function listen()
-    if osc.event ~= on_osc then
-      previous = osc.event
-      osc.event = on_osc
+    if handler and osc.event == handler then return end
+    local below = osc.event
+    handler = function(path, args, from)
+      if path == '/fx_shallows/field' then
+        on_reading(args)
+      elseif below then
+        below(path, args, from)
+      end
     end
+    previous = below
+    osc.event = handler
   end
   local function unlisten()
-    if osc.event == on_osc then osc.event = previous end
-    previous = nil
-  end
-  on_osc = function(path, args, from)
-    if path == '/fx_shallows/field' then
-      if not ready() then return end
-      readings, last_reading = readings + 1, util.time()
-      if readings % RENEW == 0 then watch(true) end
-      reading(tonumber(args[1]) or 0, tonumber(args[3]) or 0, tonumber(args[4]) or 0)
-      mods.menu.redraw()
-    elseif previous then
-      previous(path, args, from)
-    end
+    if handler and osc.event == handler then osc.event = previous end
+    handler, previous = nil, nil
   end
 
   -- every input renews the lease too: readings stop while the effect has no slot or is bypassed
