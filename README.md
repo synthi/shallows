@@ -33,8 +33,8 @@ shallows mutes the system **monitor** level while it runs, because the engine su
 | ------- | ---------------------------------------------- |
 | E1      | page: RATE·DAMP / DEPTH·LPG / MIX·VOLUME       |
 | E2 / E3 | the two lit knobs                              |
-| K2      | bypass (the water goes still)                  |
-| K3      | disturb the water: a new random step right now |
+| K2      | disturb the water: a new random step right now |
+| K3      | bypass (the water goes still)                  |
 
 ## The screen
 

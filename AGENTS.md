@@ -139,7 +139,8 @@ householder, longevity, shallows, wilco, pollen and terrarium.
 ## UI
 
 - E1 pages through the pairs (RATE·DAMP / DEPTH·LPG / MIX·VOLUME); E2/E3 edit the lit pair.
-- K2 toggles bypass ("do not dive"); K3 kicks a step and adds a ripple.
+- K2 kicks a step and adds a ripple; K3 toggles bypass ("do not dive"), as in the sibling scripts. (On the
+  mods page K3 kicks, because K2 is back there.)
 - Screen: the waterline is a slow tide of `mod_l`, newest at the right edge, drifting right to left
   (ring of `W` samples). The newest sample is a running average refreshed every frame and committed
   every `TIDE_FRAMES` = 5 frames (6 px/s, ~21 s across). Height ∝ depth. One line only.

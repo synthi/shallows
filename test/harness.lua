@@ -53,8 +53,8 @@ end
 -- tick is local; drive via redraw only plus encoder/key paths
 frames(50)
 for e = 1, 3 do for p = 1, 3 do enc(1, p == 1 and -5 or 1); for d = 1, 120 do enc(2, 1); enc(3, 1); redraw() end; for d = 1, 240 do enc(2, -1); enc(3, -1); redraw() end end end
-key(3, 1); key(3, 0); assert(sent.kick, 'kick not sent')
-key(2, 1); assert(params:get('shallows_bypass') == 1); frames(10); key(2, 1); assert(params:get('shallows_bypass') == 0)
+key(2, 1); key(2, 0); assert(sent.kick, 'kick not sent')
+key(3, 1); assert(params:get('shallows_bypass') == 1); frames(10); key(3, 1); assert(params:get('shallows_bypass') == 0)
 params:set('shallows_stereo', 1); frames(5)
 params:set('shallows_stereo', 3); frames(5); assert(sent.stereo[1] == 2, 'mono > wide should send stereo 2'); assert(params:string('shallows_stereo') == 'mono > wide')
 print('OK field modes', params:string('shallows_stereo'))
@@ -71,8 +71,8 @@ for i = 1, 600 do
   polls.shallows_mod_l.cb(math.sin(i * 0.05)); polls.shallows_mod_r.cb(-1)
   polls.shallows_open.cb(1)
   polls.shallows_step.cb(i % 3 == 0 and math.random() * 2 - 1 or 0.5)
-  if i == 300 then key(2, 1) end
-  if i == 400 then key(2, 1); key(3, 1) end
+  if i == 300 then key(3, 1) end
+  if i == 400 then key(3, 1); key(2, 1) end
   co()
 end
 print('OK clock frames, monitor muted while running', MON)

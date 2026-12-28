@@ -8,8 +8,8 @@
 --
 -- E1: page
 -- E2/E3: the two lit knobs
--- K2: bypass
--- K3: disturb the water
+-- K2: disturb the water
+-- K3: bypass
 --
 -- more in PARAMS > INSIDE
 --
@@ -275,11 +275,11 @@ end
 
 function key(n, z)
   if z ~= 1 then return end
-  if n == 2 then
-    params:set('shallows_bypass', bypassed() and 0 or 1)
-  elseif n == 3 and not bypassed() then
+  if n == 2 and not bypassed() then
     params:set('shallows_kick', 1)
     spawn_ripple(math.random(12, W - 12), 1)
+  elseif n == 3 then
+    params:set('shallows_bypass', bypassed() and 0 or 1)
   end
 end
 
